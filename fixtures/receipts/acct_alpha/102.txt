@@ -1,0 +1,4 @@
+LedgerLite demo receipt 102
+Account: acct_alpha
+Item: Cloud hosting
+Amount: USD 125.00

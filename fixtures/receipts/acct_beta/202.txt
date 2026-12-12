@@ -1,0 +1,4 @@
+LedgerLite demo receipt 202
+Account: acct_beta
+Item: Design software
+Amount: USD 65.00

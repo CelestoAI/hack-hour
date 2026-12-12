@@ -1,0 +1,4 @@
+LedgerLite demo receipt 201
+Account: acct_beta
+Item: Office supplies
+Amount: USD 82.00

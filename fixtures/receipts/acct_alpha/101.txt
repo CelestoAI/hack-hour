@@ -1,0 +1,4 @@
+LedgerLite demo receipt 101
+Account: acct_alpha
+Item: Laptop stand
+Amount: USD 45.00
