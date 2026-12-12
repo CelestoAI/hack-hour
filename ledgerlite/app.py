@@ -5,7 +5,13 @@ from flask import Flask, abort, g, jsonify, request, send_file
 
 from .auth import login_required
 from .db import open_database
-from .invoices import get_invoice, list_invoices, search_invoices
+from .invoices import (
+    get_invoice,
+    invoices_over_amount,
+    list_invoices,
+    mark_invoice_status,
+    search_invoices,
+)
 from .reports import count_by_status
 
 
@@ -57,5 +63,21 @@ def create_app():
     def report_count():
         status = request.args.get("status", "paid")
         return jsonify(status=status, count=count_by_status(status))
+
+    @app.get("/invoices/over")
+    @login_required
+    def invoices_over():
+        min_cents = request.args.get("min", "0")
+        sort = request.args.get("sort", "id")
+        with closing(open_database()) as db:
+            return jsonify(invoices_over_amount(db, g.account_id, min_cents, sort))
+
+    @app.post("/invoices/<int:invoice_id>/status")
+    @login_required
+    def invoice_set_status(invoice_id):
+        status = request.args.get("status", "paid")
+        with closing(open_database()) as db:
+            mark_invoice_status(db, g.account_id, invoice_id, status)
+        return jsonify(ok=True)
 
     return app
