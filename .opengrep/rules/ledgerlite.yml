@@ -1,0 +1,94 @@
+rules:
+  - id: ledgerlite-sql-injection-fstring
+    languages: [python]
+    severity: ERROR
+    message: >-
+      SQL query built with an f-string and executed. Variables interpolated
+      into SQL allow injection. Use a parameterized query instead:
+      db.execute("... WHERE x = ? AND y LIKE ?", (x, f"%{y}%")).
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+      category: security
+    pattern-either:
+      - pattern: $DB.execute(f"...", ...)
+      - patterns:
+          - pattern: $DB.execute($SQL, ...)
+          - pattern-either:
+              - pattern-inside: |
+                  $SQL = f"..."
+                  ...
+              - pattern-inside: |
+                  $SQL = f"..." f"..."
+                  ...
+              - pattern-inside: |
+                  $SQL = "..." f"..."
+                  ...
+              - pattern-inside: |
+                  $SQL = f"..." "..."
+                  ...
+
+  - id: ledgerlite-path-traversal-user-filename
+    languages: [python]
+    severity: ERROR
+    message: >-
+      User-controlled filename from the request reaches a file access without
+      a containment check. "../" lets one tenant read another tenant's files.
+      Resolve the path and verify it stays inside the account directory, e.g.
+      if not path.resolve().is_relative_to(base.resolve()): abort(404).
+    metadata:
+      cwe: "CWE-22: Path Traversal"
+      category: security
+    mode: taint
+    pattern-sources:
+      - pattern: request.args.get(...)
+      - pattern: request.args[...]
+      - pattern: request.values.get(...)
+    pattern-sanitizers:
+      - pattern: secure_filename(...)
+      - pattern: os.path.basename(...)
+    pattern-sinks:
+      - pattern: send_file(...)
+      - pattern: send_from_directory(...)
+      - pattern: open(...)
+
+  - id: ledgerlite-idor-invoice-missing-account-filter
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Query on the tenant-owned "invoices" table without an account_id filter.
+      Any authenticated user can read other accounts' invoices (IDOR). Add
+      "AND account_id = ?" and pass the caller's account_id.
+    metadata:
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+      category: security
+    pattern-regex: (?s)execute\(\s*"[^"]*FROM\s+invoices\s+WHERE(?![^"]*account_id)[^"]*"
+
+  - id: ledgerlite-hardcoded-credential
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Credential-shaped string hardcoded in source. Load it from the runtime
+      environment (os.environ["PAYMENT_API_KEY"]) and rotate the exposed value.
+    metadata:
+      cwe: "CWE-798: Hardcoded Credentials"
+      category: security
+    patterns:
+      - pattern: $NAME = "..."
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(api_?key|secret|token|passw(or)?d).*
+      - pattern-regex: =\s*"[A-Za-z0-9_\-]{16,}"
+
+  - id: ledgerlite-command-injection-shell-true
+    languages: [python]
+    severity: ERROR
+    message: >-
+      subprocess called with shell=True on an f-string. Interpolated input
+      can inject shell commands. Pass an argument list without shell=True,
+      validate input against an allowlist, or avoid the subprocess entirely.
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+      category: security
+    pattern-either:
+      - pattern: subprocess.$FN(f"...", ..., shell=True, ...)
+      - pattern: os.system(f"...")
