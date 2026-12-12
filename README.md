@@ -79,3 +79,4 @@ python -m unittest discover -s tests -v
 ```
 
 You may use a different human-readable or machine-readable format. The important part is that a developer can understand, locate, and fix each finding. Never print a full credential in the output; redact credential-shaped values.
+# hack-hour
