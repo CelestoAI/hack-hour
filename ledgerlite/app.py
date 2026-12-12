@@ -5,6 +5,7 @@ from flask import Flask, abort, g, jsonify, request, send_file
 
 from .auth import login_required
 from .db import open_database
+from .exports import compress_export, invoices_by_status
 from .invoices import get_invoice, list_invoices, search_invoices
 from .reports import count_by_status
 
@@ -57,5 +58,24 @@ def create_app():
     def report_count():
         status = request.args.get("status", "paid")
         return jsonify(status=status, count=count_by_status(status))
+
+    @app.get("/invoices/by-status")
+    @login_required
+    def invoices_status():
+        status = request.args.get("status", "paid")
+        with closing(open_database()) as db:
+            return jsonify(invoices_by_status(db, g.account_id, status))
+
+    @app.get("/exports")
+    @login_required
+    def export_download():
+        name = request.args.get("name", "")
+        return send_file(compress_export(name), as_attachment=True)
+
+    @app.get("/exports/raw")
+    @login_required
+    def export_raw():
+        name = request.args.get("name", "")
+        return send_file(Path("fixtures/exports") / name, as_attachment=True)
 
     return app
